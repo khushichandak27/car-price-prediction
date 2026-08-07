@@ -42,6 +42,8 @@ It includes data cleaning, feature engineering, model training, evaluation using
 - ✅ Feature importance / coefficient interpretation
 - ✅ Model saving using Joblib
 - ✅ Streamlit web app — **Sell mode** (price estimation) and **Buy mode** (deal evaluation)
+- ✅ Target encoding for car model (614 unique models) with smoothing to handle sparse categories
+- ✅ Cascading Brand → Model dropdown with type-to-search in the app
 
 ---
 
@@ -100,6 +102,8 @@ Car-Price-Prediction/
 ├── app.py
 ├── car_price_model.pkl
 ├── model_features.pkl
+├── brand_model_map.pkl
+├── model_target_encoding.pkl
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -109,7 +113,7 @@ Car-Price-Prediction/
 ## ⚙️ How It Works
 
 ```
-Raw Data → EDA → Feature Engineering → Log Transform → One-Hot Encoding → Train/Test Split → Train 3 Models → Evaluate → Select Best → Save → Deploy
+Raw Data → EDA → Feature Engineering → Log Transform → Target Encoding (car model) → One-Hot Encoding → Train/Test Split → Train 3 Models → Evaluate → Select Best → Save → Deploy
 ```
 
 1. Load dataset from `data/car_data.csv`
@@ -122,17 +126,18 @@ Raw Data → EDA → Feature Engineering → Log Transform → One-Hot Encoding 
 
 ---
 
+
 ## 📊 Model Performance
 
 | Model | R² | RMSE | MAE |
 |---|---|---|---|
-| Linear Regression | 0.7697 | 0.3985 | 0.3027 |
-| **Ridge Regression** ✅ | **0.7756** | **0.3934** | **0.2989** |
-| Lasso Regression | 0.7161 | 0.4425 | 0.3339 |
+| Linear Regression | 0.8297 | 0.3427 | 0.2517 |
+| **Ridge Regression** ✅ | **0.8364** | **0.3359** | **0.2474** |
+| Lasso Regression | 0.7967 | 0.3744 | 0.2739 |
 
 **Best Model = Ridge Regression** (highest R², lowest RMSE & MAE)
 
-**Mean Absolute Error in real rupees: ₹1,42,134**
+**Mean Absolute Error in real rupees: ₹1,19,923**
 
 ---
 
@@ -194,6 +199,8 @@ streamlit run app.py
 - Fuel_Diesel and Fuel_Petrol showed -0.97 correlation — confirms importance of `drop_first=True` in one-hot encoding to avoid multicollinearity
 - Ridge Regression outperformed plain Linear Regression by better handling correlated brand features
 - Lasso underperformed, likely over-penalizing genuinely useful brand-related features
+- `model_target_enc` showed the strongest correlation with price (0.83) — even exceeding `car_age` (-0.70), confirming that model-level pricing information captures signal that brand alone misses
+- Adding target-encoded car model as a feature improved R² from 0.776 to 0.836 (~8% relative improvement) and reduced MAE by ~₹22,000
 
 ---
 

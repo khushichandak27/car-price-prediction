@@ -58,7 +58,7 @@ plt.show()
 # ---- 8. Correlation Heatmap (core features only, for readability) ----
 df_encoded = pd.read_csv("data/car_data_cleaned.csv")
 
-core_cols = ['selling_price_log', 'km_driven', 'car_age', 
+core_cols = ['selling_price_log', 'km_driven', 'car_age', 'model_target_enc',
              'fuel_Diesel', 'fuel_Petrol', 'transmission_Manual', 
              'seller_type_Individual']
 

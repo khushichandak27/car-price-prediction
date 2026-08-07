@@ -13,6 +13,9 @@ bg_image_base64 = get_base64_image("plots/background.jpeg")
 # ---- Load model and feature list ----
 model = joblib.load("car_price_model.pkl")
 feature_columns = joblib.load("model_features.pkl")
+brand_model_map = joblib.load("brand_model_map.pkl")
+model_target_encoding = joblib.load("model_target_encoding.pkl")
+global_avg_log_price = sum(model_target_encoding.values()) / len(model_target_encoding)
 
 st.set_page_config(page_title="Car Price Predictor", page_icon="🚗", layout="centered")
 
@@ -75,13 +78,14 @@ brands = ['Maruti', 'Hyundai', 'Mahindra', 'Tata', 'Honda', 'Ford', 'Toyota',
 
 # ---- This function takes car details and returns the model's predicted price ----
 # We only write this ONCE and reuse it in both Sell and Buy pages
-def predict_price(brand, car_age, km_driven, fuel, seller_type, transmission, owner):
-    # Start with all feature columns set to 0
+def predict_price(brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner):
     input_dict = {col: 0 for col in feature_columns}
     input_dict['km_driven'] = km_driven
     input_dict['car_age'] = car_age
 
-    # Set the matching one-hot column to 1 (skip if it's the baseline/dropped category)
+    # NEW: look up this model's target-encoded value; fallback to global average if unseen
+    input_dict['model_target_enc'] = model_target_encoding.get(car_model, global_avg_log_price)
+
     if fuel != "CNG":
         input_dict[f"fuel_{fuel}"] = 1
     if seller_type != "Dealer":
@@ -92,10 +96,7 @@ def predict_price(brand, car_age, km_driven, fuel, seller_type, transmission, ow
         input_dict[f"owner_{owner}"] = 1
     input_dict[f"brand_{brand}"] = 1
 
-    # Arrange into a DataFrame with columns in the exact order the model expects
     input_df = pd.DataFrame([input_dict])[feature_columns]
-
-    # Model predicts LOG price, so we convert back to real rupees using exp()
     predicted_log_price = model.predict(input_df)[0]
     return np.exp(predicted_log_price)
 
@@ -103,6 +104,11 @@ def predict_price(brand, car_age, km_driven, fuel, seller_type, transmission, ow
 # ---- This function draws the same input form, used by both Sell and Buy pages ----
 def car_details_form(key_prefix):
     brand = st.selectbox("Brand", sorted(brands), key=f"{key_prefix}_brand")
+    
+    # NEW: cascading model dropdown based on selected brand
+    available_models = brand_model_map.get(brand, [])
+    car_model = st.selectbox("Model", available_models, key=f"{key_prefix}_model")
+    
     car_age = st.slider("Car Age (years)", 0, 30, 5, key=f"{key_prefix}_age")
     km_driven = st.number_input("KM Driven", min_value=0, max_value=800000, value=50000, step=1000, key=f"{key_prefix}_km")
     fuel = st.selectbox("Fuel Type", ["Petrol", "Diesel", "CNG", "LPG", "Electric"], key=f"{key_prefix}_fuel")
@@ -110,7 +116,7 @@ def car_details_form(key_prefix):
     transmission = st.selectbox("Transmission", ["Manual", "Automatic"], key=f"{key_prefix}_trans")
     owner = st.selectbox("Owner Type", ["First Owner", "Second Owner", "Third Owner",
                                           "Fourth & Above Owner", "Test Drive Car"], key=f"{key_prefix}_owner")
-    return brand, car_age, km_driven, fuel, seller_type, transmission, owner
+    return brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner
 
 
 # ---- Streamlit "remembers" which page we're on using session_state ----
@@ -157,12 +163,12 @@ elif st.session_state.page == "sell":
         st.session_state.page = "home"
         st.rerun()
 
-    brand, car_age, km_driven, fuel, seller_type, transmission, owner = car_details_form("sell")
+    brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner = car_details_form("sell")
 
     if st.button("Predict Price"):
-        price = predict_price(brand, car_age, km_driven, fuel, seller_type, transmission, owner)
+        price = predict_price(brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner)
         st.success(f"### Estimated Selling Price: ₹{price:,.0f}")
-        st.caption("This is an estimate based on historical data patterns.")
+        st.caption("This is an estimate based on historical data patterns, including this specific model's typical pricing.")
 
 
 # ================= BUY PAGE =================
@@ -173,11 +179,11 @@ elif st.session_state.page == "buy":
         st.session_state.page = "home"
         st.rerun()
 
-    brand, car_age, km_driven, fuel, seller_type, transmission, owner = car_details_form("buy")
+    brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner = car_details_form("buy")
     asking_price = st.number_input("Seller's Asking Price (₹)", min_value=0, value=300000, step=5000)
 
     if st.button("Check Deal"):
-        fair_price = predict_price(brand, car_age, km_driven, fuel, seller_type, transmission, owner)
+        fair_price = predict_price(brand, car_model, car_age, km_driven, fuel, seller_type, transmission, owner)
         diff_pct = ((asking_price - fair_price) / fair_price) * 100
 
         st.info(f"### Estimated Fair Price: ₹{fair_price:,.0f}")
