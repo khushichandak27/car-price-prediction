@@ -194,3 +194,5 @@ elif st.session_state.page == "buy":
             st.success(f"✅ Good Deal! Priced {abs(diff_pct):.1f}% below fair market value.")
         else:
             st.warning(f"👍 Fair Price — within {abs(diff_pct):.1f}% of market value.")
+
+        
