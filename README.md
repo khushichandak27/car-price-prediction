@@ -2,6 +2,9 @@
 
 An end-to-end Machine Learning project that predicts used car prices using **Linear Regression**, **Ridge Regression**, and **Lasso Regression** — with feature engineering, model comparison, and a dual-mode Streamlit web app for both buyers and sellers.
 
+## 🔗 Live Demo
+[Try the live app here](https://car-price-prediction-2cappaketn6pqjdfuomhxhl.streamlit.app)
+
 ---
 
 ## 🖥️ Demo
